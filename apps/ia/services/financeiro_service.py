@@ -134,6 +134,7 @@ def diagnosticar_financeiro(ano: int = 2026) -> Dict[str, Any]:
 
     saldo_mensal_global = receita_potencial_mensal_total - custo_mensal_total
     taxa_inadimplencia_global = (float(total_pendente_global / total_faturado_global) * 100) if total_faturado_global > 0 else 0.0
+    deficit_mensal_total = sum(t["deficit_mensal"] for t in turmas_deficitarias)
 
     return {
         "ano_referencia": ano,
@@ -144,6 +145,7 @@ def diagnosticar_financeiro(ano: int = 2026) -> Dict[str, Any]:
         "receita_mensal_projetada": float(receita_potencial_mensal_total),
         "custo_mensal_projetado": float(custo_mensal_total),
         "saldo_mensal_operacional": float(saldo_mensal_global),
+        "deficit_mensal_total": float(deficit_mensal_total),
         "total_faturado_acumulado": float(total_faturado_global),
         "total_recebido_acumulado": float(total_recebido_global),
         "total_pendente_acumulado": float(total_pendente_global),

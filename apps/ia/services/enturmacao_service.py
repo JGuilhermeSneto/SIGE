@@ -104,6 +104,7 @@ def diagnosticar_enturmacao(ano: Optional[int] = 2026) -> Dict[str, Any]:
 
     return {
         "ano_referencia": ano,
+        "total_turmas": len(turmas_analisadas),
         "total_turmas_avaliadas": len(turmas_analisadas),
         "turmas": turmas_analisadas,
         "desbalanceamentos": desbalanceamentos_detectados,

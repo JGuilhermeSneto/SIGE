@@ -105,9 +105,12 @@ def diagnosticar_infraestrutura() -> Dict[str, Any]:
     return {
         "total_ambientes": total_ambientes,
         "total_patrimonio": total_patrimonio,
+        "total_itens": total_patrimonio,
         "itens_operacionais": itens_em_bom_estado,
         "itens_avariados": itens_avariados,
         "indice_avaria_global_pct": round(indice_avaria_global * 100, 1),
+        "taxa_avaria_global": round(indice_avaria_global * 100, 1),
+        "taxa_avaria_global_pct": round(indice_avaria_global * 100, 1),
         "total_aulas_semana": total_aulas_semana,
         "turmas_com_grade": turmas_com_grade,
         "ambientes": detalhes_ambientes,
