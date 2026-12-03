@@ -273,6 +273,95 @@
   .tag-enturmacao { background: rgba(16, 185, 129, 0.15); color: #10b981; }
   .tag-infraestrutura { background: rgba(6, 182, 212, 0.15); color: #06b6d4; }
   .tag-financeiro { background: rgba(124, 111, 255, 0.15); color: #7c6fff; }
+  .tag-geral { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+
+  .badge-origem-gestor {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(6, 182, 212, 0.14);
+    color: #06b6d4;
+    border: 1px solid rgba(6, 182, 212, 0.3);
+  }
+
+  .analise-ia-box {
+    background: rgba(6, 182, 212, 0.08);
+    border-left: 3px solid #06b6d4;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    color: var(--text-primary);
+    line-height: 1.45;
+  }
+
+  .form-nova-proposta {
+    background: var(--bg-elevated);
+    border: 1px solid rgba(124, 111, 255, 0.35);
+    border-radius: 14px;
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .form-nova-proposta.aberto {
+    display: flex;
+  }
+
+  .form-nova-proposta input,
+  .form-nova-proposta select,
+  .form-nova-proposta textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 9px 12px;
+    color: var(--text-primary);
+    font-size: 0.83rem;
+    font-family: inherit;
+  }
+
+  .btn-analisar-ia {
+    background: rgba(124, 111, 255, 0.15);
+    color: #a78bfa;
+    border: 1px solid rgba(124, 111, 255, 0.35);
+  }
+  .btn-analisar-ia:hover {
+    background: var(--accent-violet);
+    color: white;
+  }
+
+  .btn-transformar-proposta {
+    background: transparent;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #10b981;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-transformar-proposta:hover {
+    background: #10b981;
+    color: white;
+  }
+
+  .chat-proposta-ativa {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(124, 111, 255, 0.12);
+    border: 1px solid rgba(124, 111, 255, 0.3);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 0.75rem;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+  }
 
   .proposta-status-badge {
     font-size: 0.75rem;
@@ -620,21 +709,54 @@
       <div class="painel-header">
         <h2><i class="fa-solid fa-clipboard-check" style="color: var(--accent-emerald);"></i> Propostas Decisórias do DSS (Human-in-the-Loop)</h2>
         
-        <div class="filtro-propostas">
-          <button class="btn-filtro ativo" onclick="filtrarPropostas('TODAS')">Todas ({{ propostas|length }})</button>
-          <button class="btn-filtro" onclick="filtrarPropostas('PENDENTE')">Pendentes ({{ total_pendentes }})</button>
-          <button class="btn-filtro" onclick="filtrarPropostas('APROVADA')">Aprovadas ({{ total_aprovadas }})</button>
+        <div class="filtro-propostas" style="flex-wrap: wrap;">
+          <button class="btn-filtro ativo" onclick="filtrarPropostas('TODAS', this)">Todas ({{ propostas|length }})</button>
+          <button class="btn-filtro" onclick="filtrarPropostas('PENDENTE', this)">Pendentes ({{ total_pendentes }})</button>
+          <button class="btn-filtro" onclick="filtrarPropostas('APROVADA', this)">Aprovadas ({{ total_aprovadas }})</button>
+          <button class="btn-acao btn-aprovar" style="padding: 6px 12px; font-size: 0.75rem;" onclick="toggleFormNovaProposta()">
+            <i class="fa-solid fa-plus"></i> Nova Proposta
+          </button>
+        </div>
+      </div>
+
+      <!-- FORMULÁRIO DO GESTOR PARA SUBMETER PROPOSTA À IA -->
+      <div id="form-nova-proposta-box" class="form-nova-proposta">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="font-size: 0.9rem; color: var(--text-primary);">
+            <i class="fa-solid fa-lightbulb" style="color: var(--accent-violet);"></i> Submeter Proposta do Gestor
+          </strong>
+          <button type="button" onclick="toggleFormNovaProposta(false)" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem;">&times;</button>
+        </div>
+        <select id="nova-proposta-tipo">
+          <option value="ENTURMACAO">Enturmação e Turmas (Motor 1)</option>
+          <option value="INFRAESTRUTURA">Infraestrutura e Salas (Motor 2)</option>
+          <option value="FINANCEIRO">Finanças e Break-Even (Motor 3)</option>
+          <option value="GERAL" selected>Gestão Escolar Geral</option>
+        </select>
+        <input type="text" id="nova-proposta-titulo" placeholder="Título da proposta (ex.: Remanejar 5 alunos do 1º A para 1º B)">
+        <textarea id="nova-proposta-descricao" rows="3" placeholder="Descreva o que você pretende fazer e o cenário observado..."></textarea>
+        <input type="text" id="nova-proposta-justificativa" placeholder="Justificativa ou objetivo (opcional)">
+        <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+          <button type="button" class="btn-acao" style="background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-subtle);" onclick="criarPropostaGestor(false)">
+            <i class="fa-solid fa-floppy-disk"></i> Apenas Salvar
+          </button>
+          <button type="button" class="btn-acao btn-aprovar" style="background: var(--accent-violet);" onclick="criarPropostaGestor(true)">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Criar e Analisar com IA
+          </button>
         </div>
       </div>
 
       <div id="lista-propostas-container" style="display: flex; flex-direction: column; gap: 14px;">
         {% for p in propostas %}
-        <div class="proposta-card item-proposta" data-status="{{ p.status }}">
+        <div class="proposta-card item-proposta" id="proposta-card-{{ p.id }}" data-status="{{ p.status }}" data-tipo="{{ p.tipo }}" data-titulo="{{ p.titulo }}">
           <div class="proposta-top">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span class="proposta-tipo-tag {% if p.tipo == 'ENTURMACAO' %}tag-enturmacao{% elif p.tipo == 'INFRAESTRUTURA' %}tag-infraestrutura{% else %}tag-financeiro{% endif %}">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="proposta-tipo-tag {% if p.tipo == 'ENTURMACAO' %}tag-enturmacao{% elif p.tipo == 'INFRAESTRUTURA' %}tag-infraestrutura{% elif p.tipo == 'FINANCEIRO' %}tag-financeiro{% else %}tag-geral{% endif %}">
                 {{ p.tipo }}
               </span>
+              {% if p.dados_proposta.origem == 'GESTOR' %}
+              <span class="badge-origem-gestor"><i class="fa-solid fa-user-tie"></i> Gestor</span>
+              {% endif %}
               <span style="font-size: 0.72rem; color: var(--text-muted);">#{{ p.id }} • {{ p.criado_em|date:"d/m/Y H:i" }}</span>
             </div>
 
@@ -651,24 +773,37 @@
             {{ p.justificativa }}
           </div>
 
-          {% if p.status == 'PENDENTE' %}
-          <div class="proposta-acoes" id="acoes-proposta-{{ p.id }}">
-            <button onclick="decidirProposta({{ p.id }}, 'REJEITAR')" class="btn-acao btn-rejeitar">
-              <i class="fa-solid fa-xmark"></i> Rejeitar
-            </button>
-            <button onclick="decidirProposta({{ p.id }}, 'APROVAR')" class="btn-acao btn-aprovar">
-              <i class="fa-solid fa-check"></i> Aprovar Decisão
-            </button>
-          </div>
-          {% else %}
-          <div style="font-size: 0.75rem; color: var(--text-muted); text-align: right; padding-top: 6px;">
-            Decidido por: <strong>{{ p.decidido_por.username|default:"Gestor" }}</strong> em {{ p.decidido_em|date:"d/m/Y H:i" }}
-            {% if p.observacao_gestor %}<br><em>"{{ p.observacao_gestor }}"</em>{% endif %}
+          {% if p.dados_proposta.ultima_analise_ia %}
+          <div class="analise-ia-box" id="analise-ia-box-{{ p.id }}">
+            <span class="justificativa-label" style="color: #06b6d4;"><i class="fa-solid fa-robot"></i> Último Parecer da IA:</span>
+            {{ p.dados_proposta.ultima_analise_ia|linebreaksbr }}
           </div>
           {% endif %}
+
+          <div class="proposta-acoes" id="acoes-proposta-{{ p.id }}" style="justify-content: space-between; flex-wrap: wrap;">
+            <button onclick="analisarPropostaComIA({{ p.id }})" class="btn-acao btn-analisar-ia">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Analisar com IA
+            </button>
+
+            {% if p.status == 'PENDENTE' %}
+            <div style="display: flex; gap: 10px;">
+              <button onclick="decidirProposta({{ p.id }}, 'REJEITAR')" class="btn-acao btn-rejeitar">
+                <i class="fa-solid fa-xmark"></i> Rejeitar
+              </button>
+              <button onclick="decidirProposta({{ p.id }}, 'APROVAR')" class="btn-acao btn-aprovar">
+                <i class="fa-solid fa-check"></i> Aprovar Decisão
+              </button>
+            </div>
+            {% else %}
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-align: right;">
+              Decidido por: <strong>{{ p.decidido_por.username|default:"Gestor" }}</strong> em {{ p.decidido_em|date:"d/m/Y H:i" }}
+              {% if p.observacao_gestor %}<br><em>"{{ p.observacao_gestor }}"</em>{% endif %}
+            </div>
+            {% endif %}
+          </div>
         </div>
         {% empty %}
-        <p style="text-align: center; color: var(--text-muted); padding: 30px;">Nenhuma proposta gerada. Clique em "Diagnosticar Motores" para acionar os algoritmos analíticos.</p>
+        <p id="msg-sem-propostas" style="text-align: center; color: var(--text-muted); padding: 30px;">Nenhuma proposta gerada. Clique em "Diagnosticar Motores" ou "+ Nova Proposta" para começar.</p>
         {% endfor %}
       </div>
     </div>
@@ -686,9 +821,16 @@
         </select>
       </div>
 
+      <div id="chat-proposta-ativa" class="chat-proposta-ativa">
+        <span><i class="fa-solid fa-link" style="color: var(--accent-violet);"></i> Analisando proposta: <strong id="chat-proposta-titulo"></strong></span>
+        <button type="button" onclick="limparPropostaAtiva()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.75rem;">Desvincular</button>
+      </div>
+
       <div class="chat-messages" id="chat-messages">
         <div class="msg-bubble msg-assistant">
-          Olá, Gestor! Sou o assistente consultivo do ELISE. Estou integrado aos 3 motores determinísticos de decisão (Enturmação, Infraestrutura e Finanças). Como posso apoiar o planejamento escolar hoje?
+          Olá! Que bom ver você por aqui. 😊<br>
+          Sou o assistente amigável do <strong>ELISE</strong> e estou conectado aos dados de Enturmação, Infraestrutura e Finanças da escola.<br>
+          <strong>Como posso ajudar hoje?</strong> Você pode mandar um "olá", digitar sua dúvida ou clicar em uma sugestão rápida abaixo.
           <div class="msg-meta">
             <span>ELISE IA</span>
             <span>Agora</span>
@@ -709,7 +851,7 @@
       </div>
 
       <div class="chat-input-bar">
-        <input type="text" id="chat-input-text" placeholder="Faça uma consulta analítica ao assistente..." onkeypress="handleEnter(event)">
+        <input type="text" id="chat-input-text" placeholder="Diga um olá ou faça uma pergunta sobre a escola..." onkeypress="handleEnter(event)">
         <button class="btn-send" id="btn-chat-send" onclick="enviarMensagemChat()">
           <i class="fa-solid fa-paper-plane"></i>
         </button>
@@ -738,9 +880,9 @@
   }
   const csrftoken = getCookie('csrftoken');
 
-  function filtrarPropostas(statusFiltro) {
+  function filtrarPropostas(statusFiltro, btnEl) {
     document.querySelectorAll('.btn-filtro').forEach(b => b.classList.remove('ativo'));
-    event.target.classList.add('ativo');
+    if (btnEl) btnEl.classList.add('ativo');
 
     document.querySelectorAll('.item-proposta').forEach(card => {
       if (statusFiltro === 'TODAS' || card.getAttribute('data-status') === statusFiltro) {
@@ -749,6 +891,109 @@
         card.style.display = 'none';
       }
     });
+  }
+
+  function toggleFormNovaProposta(forcarEstado) {
+    const box = document.getElementById('form-nova-proposta-box');
+    const abrir = typeof forcarEstado === 'boolean' ? forcarEstado : !box.classList.contains('aberto');
+    box.classList.toggle('aberto', abrir);
+    if (abrir) {
+      document.getElementById('nova-proposta-titulo').focus();
+    }
+  }
+
+  function criarCardPropostaDOM(p) {
+    const semMsg = document.getElementById('msg-sem-propostas');
+    if (semMsg) semMsg.remove();
+
+    const tagClass = p.tipo === 'ENTURMACAO'
+      ? 'tag-enturmacao'
+      : (p.tipo === 'INFRAESTRUTURA' ? 'tag-infraestrutura' : (p.tipo === 'FINANCEIRO' ? 'tag-financeiro' : 'tag-geral'));
+
+    const card = document.createElement('div');
+    card.className = 'proposta-card item-proposta';
+    card.id = `proposta-card-${p.id}`;
+    card.setAttribute('data-status', p.status);
+    card.setAttribute('data-tipo', p.tipo);
+    card.setAttribute('data-titulo', p.titulo);
+
+    card.innerHTML = `
+      <div class="proposta-top">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span class="proposta-tipo-tag ${tagClass}">${escaparHtml(p.tipo)}</span>
+          <span class="badge-origem-gestor"><i class="fa-solid fa-user-tie"></i> Gestor</span>
+          <span style="font-size: 0.72rem; color: var(--text-muted);">#${p.id} • ${escaparHtml(p.criado_em)}</span>
+        </div>
+        <span class="proposta-status-badge status-pendente">${escaparHtml(p.status_display)}</span>
+      </div>
+      <h4 class="proposta-titulo">${escaparHtml(p.titulo)}</h4>
+      <p class="proposta-descricao">${escaparHtml(p.descricao)}</p>
+      <div class="proposta-justificativa">
+        <span class="justificativa-label"><i class="fa-solid fa-shield-halved"></i> Direito à Explicação (Art. 20 LGPD) & Fundamentação:</span>
+        ${escaparHtml(p.justificativa)}
+      </div>
+      <div class="proposta-acoes" id="acoes-proposta-${p.id}" style="justify-content: space-between; flex-wrap: wrap;">
+        <button onclick="analisarPropostaComIA(${p.id})" class="btn-acao btn-analisar-ia">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Analisar com IA
+        </button>
+        <div style="display: flex; gap: 10px;">
+          <button onclick="decidirProposta(${p.id}, 'REJEITAR')" class="btn-acao btn-rejeitar">
+            <i class="fa-solid fa-xmark"></i> Rejeitar
+          </button>
+          <button onclick="decidirProposta(${p.id}, 'APROVAR')" class="btn-acao btn-aprovar">
+            <i class="fa-solid fa-check"></i> Aprovar Decisão
+          </button>
+        </div>
+      </div>`;
+
+    const lista = document.getElementById('lista-propostas-container');
+    lista.prepend(card);
+  }
+
+  async function criarPropostaGestor(analisarAgora) {
+    const tipo = document.getElementById('nova-proposta-tipo').value;
+    const titulo = document.getElementById('nova-proposta-titulo').value.trim();
+    const descricao = document.getElementById('nova-proposta-descricao').value.trim();
+    const justificativa = document.getElementById('nova-proposta-justificativa').value.trim();
+
+    if (!titulo || !descricao) {
+      alert('Informe pelo menos o título e a descrição da proposta.');
+      return;
+    }
+
+    try {
+      const res = await fetch('/ia/propostas/criar/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken,
+        },
+        body: JSON.stringify({
+          tipo,
+          titulo,
+          descricao,
+          justificativa,
+          sessao_id: sessaoAtualId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.erro || 'Não foi possível salvar a proposta.');
+        return;
+      }
+
+      criarCardPropostaDOM(data.proposta);
+      document.getElementById('nova-proposta-titulo').value = '';
+      document.getElementById('nova-proposta-descricao').value = '';
+      document.getElementById('nova-proposta-justificativa').value = '';
+      toggleFormNovaProposta(false);
+
+      if (analisarAgora) {
+        analisarPropostaComIA(data.proposta.id);
+      }
+    } catch (err) {
+      alert('Falha na comunicação ao criar proposta.');
+    }
   }
 
   async function decidirProposta(propostaId, acao) {
@@ -795,6 +1040,72 @@
     }
   }
 
+  let sessaoAtualId = null;
+  let propostaAtivaId = null;
+
+  function escaparHtml(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto || '';
+    return div.innerHTML
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function definirPropostaAtiva(propostaId, titulo) {
+    propostaAtivaId = propostaId;
+    const banner = document.getElementById('chat-proposta-ativa');
+    document.getElementById('chat-proposta-titulo').textContent = `#${propostaId} - ${titulo}`;
+    banner.style.display = 'flex';
+  }
+
+  function limparPropostaAtiva() {
+    propostaAtivaId = null;
+    document.getElementById('chat-proposta-ativa').style.display = 'none';
+  }
+
+  function atualizarAnaliseNoCard(propostaId, textoAnalise) {
+    const card = document.getElementById(`proposta-card-${propostaId}`);
+    if (!card || !textoAnalise) return;
+
+    let box = document.getElementById(`analise-ia-box-${propostaId}`);
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'analise-ia-box';
+      box.id = `analise-ia-box-${propostaId}`;
+      const acoes = document.getElementById(`acoes-proposta-${propostaId}`);
+      card.insertBefore(box, acoes);
+    }
+    box.innerHTML = `<span class="justificativa-label" style="color: #06b6d4;"><i class="fa-solid fa-robot"></i> Último Parecer da IA:</span>${escaparHtml(textoAnalise)}`;
+  }
+
+  function analisarPropostaComIA(propostaId) {
+    const card = document.getElementById(`proposta-card-${propostaId}`);
+    if (!card) return;
+    const titulo = card.getAttribute('data-titulo') || `Proposta #${propostaId}`;
+    const tipo = card.getAttribute('data-tipo') || 'AUTO';
+
+    definirPropostaAtiva(propostaId, titulo);
+    const selectTipo = document.getElementById('chat-tipo-contexto');
+    if (['ENTURMACAO', 'INFRAESTRUTURA', 'FINANCEIRO', 'GERAL'].includes(tipo)) {
+      selectTipo.value = tipo;
+    }
+
+    const pergunta = `Analise a proposta "${titulo}" com base nos dados reais do ELISE e diga se vale a pena aprovar.`;
+    enviarMensagemChat(pergunta, propostaId);
+  }
+
+  function transformarRespostaEmProposta(tipoSugerido, textoResposta) {
+    toggleFormNovaProposta(true);
+    const select = document.getElementById('nova-proposta-tipo');
+    if (['ENTURMACAO', 'INFRAESTRUTURA', 'FINANCEIRO', 'GERAL'].includes(tipoSugerido)) {
+      select.value = tipoSugerido;
+    }
+    document.getElementById('nova-proposta-titulo').value = `Ação sugerida (${tipoSugerido})`;
+    document.getElementById('nova-proposta-descricao').value = textoResposta;
+    document.getElementById('nova-proposta-justificativa').value = 'Proposta gerada em conjunto com o assistente ELISE IA durante análise no chat.';
+    document.getElementById('form-nova-proposta-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   function usarPerguntaRapida(texto) {
     document.getElementById('chat-input-text').value = texto;
     enviarMensagemChat();
@@ -804,11 +1115,12 @@
     if (e.key === 'Enter') enviarMensagemChat();
   }
 
-  async function enviarMensagemChat() {
+  async function enviarMensagemChat(mensagemCustom, propostaOverrideId) {
     const input = document.getElementById('chat-input-text');
-    const msg = input.value.trim();
+    const msg = (mensagemCustom || input.value).trim();
     if (!msg) return;
 
+    const propostaParaEnviar = propostaOverrideId || propostaAtivaId;
     const tipo = document.getElementById('chat-tipo-contexto').value;
     const chatContainer = document.getElementById('chat-messages');
 
@@ -817,40 +1129,107 @@
     userBubble.className = 'msg-bubble msg-user';
     userBubble.innerText = msg;
     chatContainer.appendChild(userBubble);
-    input.value = '';
+    if (!mensagemCustom) input.value = '';
 
-    // Bolha Carregando
+    // Bolha Carregando / Streaming
     const loadingBubble = document.createElement('div');
     loadingBubble.className = 'msg-bubble msg-assistant';
-    loadingBubble.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processando inferência com dados determinísticos do SIGE...';
+    loadingBubble.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Olá! Já estou analisando os dados da escola para preparar sua resposta...';
     chatContainer.appendChild(loadingBubble);
     chatContainer.scrollTop = chatContainer.scrollHeight;
 
     const btn = document.getElementById('btn-chat-send');
     btn.disabled = true;
 
+    let textoAcumulado = '';
+    let tipoAplicado = tipo;
+    let metadadosFinais = null;
+
     try {
-      const res = await fetch('/ia/chat/', {
+      const res = await fetch('/ia/chat/stream/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRFToken': csrftoken,
         },
-        body: JSON.stringify({ pergunta: msg, tipo: tipo })
+        body: JSON.stringify({
+          pergunta: msg,
+          tipo: tipo,
+          sessao_id: sessaoAtualId,
+          proposta_id: propostaParaEnviar,
+        })
       });
 
-      const data = await res.json();
-      if (res.ok) {
-        loadingBubble.innerHTML = `${data.resposta}
+      if (!res.ok || !res.body) {
+        const errData = await res.json().catch(() => ({}));
+        loadingBubble.innerHTML = `<span style="color: #ef4444;"><i class="fa-solid fa-circle-exclamation"></i> ${escaparHtml(errData.erro || 'Falha ao processar solicitação.')}</span>`;
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const linhas = buffer.split('\n');
+        buffer = linhas.pop();
+
+        for (const linha of linhas) {
+          if (!linha.trim()) continue;
+          const evento = JSON.parse(linha);
+
+          if (evento.type === 'meta') {
+            if (evento.sessao_id) sessaoAtualId = evento.sessao_id;
+            if (evento.tipo_contexto_aplicado) tipoAplicado = evento.tipo_contexto_aplicado;
+          } else if (evento.type === 'chunk') {
+            textoAcumulado += evento.content || '';
+            loadingBubble.innerHTML = `${escaparHtml(textoAcumulado)}
+              <div class="msg-meta">
+                <span>Gerando resposta (Contexto: ${escaparHtml(tipoAplicado)})...</span>
+                <span><i class="fa-solid fa-spinner fa-spin"></i></span>
+              </div>`;
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+          } else if (evento.type === 'done') {
+            metadadosFinais = evento;
+            if (evento.sessao_id) sessaoAtualId = evento.sessao_id;
+            if (evento.tipo_contexto_aplicado) tipoAplicado = evento.tipo_contexto_aplicado;
+            const textoFinal = evento.resposta || textoAcumulado;
+
+            loadingBubble.innerHTML = `${escaparHtml(textoFinal)}
+              <div class="msg-meta" style="align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span>Modelo: ${escaparHtml(evento.modelo || 'Llama 3.1 8B')} (${escaparHtml(tipoAplicado)}) • ${evento.latencia_segundos ? evento.latencia_segundos + 's' : 'N/A'}</span>
+              </div>`;
+
+            if (evento.sucesso && !propostaParaEnviar && (evento.latencia_segundos || 0) > 0.05) {
+              const metaDiv = loadingBubble.querySelector('.msg-meta');
+              const btnProp = document.createElement('button');
+              btnProp.type = 'button';
+              btnProp.className = 'btn-transformar-proposta';
+              btnProp.innerHTML = '<i class="fa-solid fa-plus"></i> Salvar como Proposta';
+              btnProp.onclick = () => transformarRespostaEmProposta(tipoAplicado, textoFinal);
+              metaDiv.appendChild(btnProp);
+            }
+
+            if (evento.sucesso && (evento.proposta_id || propostaParaEnviar)) {
+              atualizarAnaliseNoCard(evento.proposta_id || propostaParaEnviar, textoFinal);
+            }
+          }
+        }
+      }
+
+      if (!metadadosFinais && textoAcumulado) {
+        loadingBubble.innerHTML = `${escaparHtml(textoAcumulado)}
           <div class="msg-meta">
-            <span>Modelo: ${data.modelo || 'Llama 3.1 8B'} (Contexto: ${data.tipo_contexto_aplicado || tipo})</span>
-            <span>Latência: ${data.latencia_segundos ? data.latencia_segundos + 's' : 'N/A'}</span>
+            <span>Contexto: ${escaparHtml(tipoAplicado)}</span>
+            <span>Concluído</span>
           </div>`;
-      } else {
-        loadingBubble.innerHTML = `<span style="color: #ef4444;"><i class="fa-solid fa-circle-exclamation"></i> ${data.erro || 'Falha ao processar solicitação.'}</span>`;
       }
     } catch (err) {
-      loadingBubble.innerHTML = '<span style="color: #ef4444;"><i class="fa-solid fa-circle-exclamation"></i> Erro de rede ou timeout do modelo local.</span>';
+      loadingBubble.innerHTML = '<span style="color: #ef4444;"><i class="fa-solid fa-circle-exclamation"></i> Ops! Houve uma falha de conexão ou demora excessiva do modelo local. Pode tentar novamente?</span>';
     } finally {
       btn.disabled = false;
       chatContainer.scrollTop = chatContainer.scrollHeight;

@@ -3,7 +3,13 @@ Camada de Serviços do Módulo de Inteligência Artificial do ELISE.
 Engloba o serviço de inferência LLM (Ollama), injeção de contexto (RAG)
 e os 3 motores de apoio à decisão orientados ao TCC.
 """
-from .llm_service import perguntar, verificar_disponibilidade_llm, PROMPT_SISTEMA
+from .llm_service import (
+    perguntar,
+    perguntar_stream,
+    aquecer_modelo_async,
+    verificar_disponibilidade_llm,
+    PROMPT_SISTEMA,
+)
 from .contexto import montar_contexto, montar_contexto_resumo, detectar_tipo_pergunta
 
 # Motor 1: Enturmação e Balanceamento
@@ -29,6 +35,8 @@ from .financeiro_service import (
 
 __all__ = [
     "perguntar",
+    "perguntar_stream",
+    "aquecer_modelo_async",
     "verificar_disponibilidade_llm",
     "PROMPT_SISTEMA",
     "montar_contexto",

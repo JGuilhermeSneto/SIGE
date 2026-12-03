@@ -4,10 +4,13 @@ Valida renderização de templates, controle de acesso e fluxo deliberativo via 
 """
 
 import json
+from unittest.mock import patch
+from asgiref.sync import async_to_sync
 from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 
-from apps.ia.models import PropostaDecisao
+from apps.ia.models import PropostaDecisao, MensagemAssistente
+from apps.ia.services.llm_service import resposta_rapida_conversacional
 
 User = get_user_model()
 
@@ -103,4 +106,128 @@ class EliseIAViewsTestCase(TestCase):
         self.assertEqual(self.proposta_teste.status, "APROVADA")
         self.assertEqual(self.proposta_teste.decidido_por, self.gestor)
         self.assertEqual(self.proposta_teste.observacao_gestor, "Decisão homologada no teste de regressão.")
+
+    def test_endpoint_chat_stream_anonimo_retorna_401(self):
+        """POST /ia/chat/stream/ sem autenticação deve retornar 401."""
+        anon_client = Client()
+        response = anon_client.post(
+            "/ia/chat/stream/",
+            data=json.dumps({"pergunta": "Quantas turmas existem?"}),
+            content_type="application/json",
+            HTTP_HOST="localhost",
+        )
+        self.assertEqual(response.status_code, 401)
+
+    @patch("apps.ia.views.perguntar_stream")
+    def test_endpoint_chat_stream_retorna_ndjson_e_persiste(self, mock_stream):
+        """POST /ia/chat/stream/ transmite chunks em NDJSON e salva histórico."""
+        mock_stream.return_value = iter([
+            {"type": "chunk", "content": "Existem "},
+            {"type": "chunk", "content": "4 turmas."},
+            {
+                "type": "done",
+                "sucesso": True,
+                "resposta": "Existem 4 turmas.",
+                "latencia_segundos": 1.25,
+                "modelo": "llama3.1:8b",
+                "aviso": "Protótipo experimental",
+            },
+        ])
+        response = self.client.post(
+            "/ia/chat/stream/",
+            data=json.dumps({"pergunta": "Quantas turmas existem?", "tipo": "AUTO"}),
+            content_type="application/json",
+            HTTP_HOST="localhost",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        async def _ler_stream(stream):
+            partes = []
+            async for chunk in stream:
+                partes.append(chunk)
+            return b"".join(partes)
+
+        raw = (
+            async_to_sync(_ler_stream)(response.streaming_content)
+            if hasattr(response.streaming_content, "__aiter__")
+            else b"".join(response.streaming_content)
+        )
+        linhas = [
+            json.loads(line)
+            for line in raw.decode("utf-8").splitlines()
+            if line.strip()
+        ]
+        tipos_eventos = [ev["type"] for ev in linhas]
+        self.assertIn("meta", tipos_eventos)
+        self.assertIn("chunk", tipos_eventos)
+        self.assertIn("done", tipos_eventos)
+        self.assertEqual(MensagemAssistente.objects.filter(papel="assistant", conteudo="Existem 4 turmas.").count(), 1)
+
+    def test_saudacao_amigavel_instantanea_sem_bloquear_perguntas(self):
+        """Saudações simples respondem de forma amigável; perguntas analíticas seguem para LLM."""
+        resp_ola = resposta_rapida_conversacional("Olá!")
+        self.assertIsNotNone(resp_ola)
+        self.assertIn("Como posso ajudar", resp_ola)
+
+        resp_pergunta = resposta_rapida_conversacional("Olá, quais turmas estão sublotadas?")
+        self.assertIsNone(resp_pergunta)
+
+    def test_criar_proposta_manual_gestor(self):
+        """POST /ia/propostas/criar/ cria PropostaDecisao pendente com origem GESTOR."""
+        payload = {
+            "tipo": "ENTURMACAO",
+            "titulo": "Remanejar 4 alunos do 1º A para 1º B",
+            "descricao": "Proposta manual do gestor para equilibrar as turmas.",
+        }
+        response = self.client.post(
+            "/ia/propostas/criar/",
+            data=json.dumps(payload),
+            content_type="application/json",
+            HTTP_HOST="localhost",
+        )
+        self.assertEqual(response.status_code, 201)
+        dados = response.json()["proposta"]
+        self.assertEqual(dados["status"], "PENDENTE")
+        self.assertEqual(dados["dados_proposta"]["origem"], "GESTOR")
+        self.assertTrue(PropostaDecisao.objects.filter(id=dados["id"]).exists())
+
+    @patch("apps.ia.views.perguntar_stream")
+    def test_analisar_proposta_no_chat_vincula_sessao_e_salva_parecer(self, mock_stream):
+        """POST /ia/chat/stream/ com proposta_id vincula sessao e salva parecer da IA."""
+        mock_stream.return_value = iter([
+            {"type": "chunk", "content": "Proposta viável com base nos dados."},
+            {
+                "type": "done",
+                "sucesso": True,
+                "resposta": "Proposta viável com base nos dados.",
+                "latencia_segundos": 1.1,
+                "modelo": "llama3.1:8b",
+                "aviso": "Protótipo experimental",
+            },
+        ])
+        response = self.client.post(
+            "/ia/chat/stream/",
+            data=json.dumps({"proposta_id": self.proposta_teste.id}),
+            content_type="application/json",
+            HTTP_HOST="localhost",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        async def _ler_stream(stream):
+            partes = []
+            async for chunk in stream:
+                partes.append(chunk)
+            return b"".join(partes)
+
+        if hasattr(response.streaming_content, "__aiter__"):
+            async_to_sync(_ler_stream)(response.streaming_content)
+        else:
+            b"".join(response.streaming_content)
+
+        self.proposta_teste.refresh_from_db()
+        self.assertIsNotNone(self.proposta_teste.sessao)
+        self.assertEqual(
+            self.proposta_teste.dados_proposta.get("ultima_analise_ia"),
+            "Proposta viável com base nos dados.",
+        )
 
