@@ -61,9 +61,9 @@ class GroqLLMServiceTestCase(SimpleTestCase):
     def test_perguntar_stream_processa_eventos_groq(self, mock_post):
         response = Mock()
         response.iter_lines.return_value = [
-            'data: {"choices":[{"delta":{"content":"Olá"}}]}',
-            'data: {"choices":[{"delta":{"content":"!"}}]}',
-            "data: [DONE]",
+            'data: {"choices":[{"delta":{"content":"Ol\\u00e1"}}]}'.encode("utf-8"),
+            'data: {"choices":[{"delta":{"content":"!"}}]}'.encode("utf-8"),
+            "data: [DONE]".encode("utf-8"),
         ]
         mock_post.return_value = response
 

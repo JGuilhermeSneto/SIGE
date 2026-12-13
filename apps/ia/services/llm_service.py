@@ -340,7 +340,10 @@ def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, An
                 stream=True,
             )
             resposta.raise_for_status()
-            for linha in resposta.iter_lines(decode_unicode=True):
+            resposta.encoding = "utf-8"
+            for linha in resposta.iter_lines(decode_unicode=False):
+                if isinstance(linha, bytes):
+                    linha = linha.decode("utf-8")
                 if not linha or not linha.startswith("data:"):
                     continue
                 dados = linha.removeprefix("data:").strip()
