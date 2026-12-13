@@ -39,6 +39,11 @@ PROMPT_SISTEMA = (
     "Apresente apenas sugestões para apoiar o gestor (protótipo experimental, dados anonimizados)."
 )
 
+RESPOSTA_VAZIA_CONTINGENCIA = (
+    "Não consegui gerar uma resposta completa agora. "
+    "Tente novamente em alguns segundos ou reformule a pergunta."
+)
+
 _TERMOS_ANALITICOS = (
     "turma", "aluno", "matricula", "matrícula", "enturma", "pcd", "aee",
     "sala", "lab", "ambiente", "patrimon", "patrimônio", "avaria", "equipament",
@@ -392,9 +397,11 @@ def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, An
 
         latencia = round(time.time() - inicio, 2)
         texto_resposta = "".join(partes) or "".join(raciocinio)
+        if not texto_resposta.strip():
+            texto_resposta = RESPOSTA_VAZIA_CONTINGENCIA
         yield {
             "type": "done",
-            "sucesso": True,
+            "sucesso": bool(texto_resposta.strip()),
             "resposta": texto_resposta,
             "latencia_segundos": latencia,
             "modelo": MODELO,

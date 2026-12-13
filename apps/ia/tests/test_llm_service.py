@@ -97,3 +97,21 @@ class GroqLLMServiceTestCase(SimpleTestCase):
 
         self.assertTrue(resultado["sucesso"])
         self.assertEqual(resultado["resposta"], "Resposta de contingência")
+
+    @patch("apps.ia.services.llm_service.requests.post")
+    def test_stream_vazio_retorna_contingencia(self, mock_post):
+        response = Mock()
+        response.iter_lines.return_value = [
+            'data: {"choices":[{"delta":{}}]}'.encode("utf-8"),
+            "data: [DONE]".encode("utf-8"),
+        ]
+        mock_post.return_value = response
+
+        eventos = list(llm_service.perguntar_stream("Qual o saldo?"))
+
+        self.assertEqual(eventos[-1]["type"], "done")
+        self.assertTrue(eventos[-1]["sucesso"])
+        self.assertEqual(
+            eventos[-1]["resposta"],
+            llm_service.RESPOSTA_VAZIA_CONTINGENCIA,
+        )
