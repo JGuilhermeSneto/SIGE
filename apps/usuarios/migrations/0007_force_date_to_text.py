@@ -14,6 +14,7 @@ def run_mysql_modify(sql, reverse_sql=None):
 
 
 class Migration(migrations.Migration):
+    atomic = False
 
     dependencies = [
         ("usuarios", "0006_alter_aluno_data_nascimento_and_more"),
