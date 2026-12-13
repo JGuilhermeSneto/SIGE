@@ -23,6 +23,7 @@ API_BASE_URL = getattr(
 TEMPERATURA = getattr(settings, "ELISE_LLM_TEMPERATURE", 0.2)
 CONTEXT_WINDOW = getattr(settings, "ELISE_LLM_CONTEXT_WINDOW", 1024)
 MAX_TOKENS = getattr(settings, "ELISE_LLM_MAX_TOKENS", 150)
+REASONING_EFFORT = getattr(settings, "ELISE_LLM_REASONING_EFFORT", "low")
 KEEP_ALIVE = getattr(settings, "ELISE_LLM_KEEP_ALIVE", "60m")
 TIMEOUT = getattr(settings, "ELISE_LLM_TIMEOUT", 600)
 STATUS_TIMEOUT = getattr(settings, "ELISE_LLM_STATUS_TIMEOUT", 3)
@@ -135,13 +136,23 @@ def _groq_headers() -> Dict[str, str]:
 
 
 def _groq_payload(mensagens: list[Dict[str, str]], stream: bool = False) -> Dict[str, Any]:
-    return {
+    payload: Dict[str, Any] = {
         "model": MODELO,
         "messages": mensagens,
         "temperature": TEMPERATURA,
         "max_tokens": MAX_TOKENS,
         "stream": stream,
     }
+    if MODELO.startswith("openai/gpt-oss"):
+        payload["reasoning_effort"] = REASONING_EFFORT
+    return payload
+
+
+def _groq_message_text(message: Dict[str, Any]) -> str:
+    content = message.get("content") or ""
+    if content:
+        return content
+    return message.get("reasoning") or ""
 
 
 def _groq_url(endpoint: str) -> str:
@@ -271,7 +282,9 @@ def perguntar(pergunta: str, contexto: str = "") -> Dict[str, Any]:
                 timeout=TIMEOUT,
             )
             resposta.raise_for_status()
-            texto_resposta = resposta.json()["choices"][0]["message"]["content"]
+            texto_resposta = _groq_message_text(
+                resposta.json()["choices"][0]["message"]
+            )
         else:
             cliente = get_client()
             resposta = cliente.chat(
@@ -326,6 +339,7 @@ def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, An
 
     inicio = time.time()
     partes = []
+    raciocinio = []
 
     try:
         mensagens = _montar_mensagens(pergunta, contexto)
@@ -350,7 +364,10 @@ def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, An
                 if dados == "[DONE]":
                     break
                 evento = json.loads(dados)
-                conteudo = evento.get("choices", [{}])[0].get("delta", {}).get("content", "")
+                delta = evento.get("choices", [{}])[0].get("delta", {})
+                conteudo = delta.get("content", "")
+                if delta.get("reasoning"):
+                    raciocinio.append(delta["reasoning"])
                 if conteudo:
                     partes.append(conteudo)
                     yield {"type": "chunk", "content": conteudo}
@@ -374,10 +391,11 @@ def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, An
                     yield {"type": "chunk", "content": conteudo}
 
         latencia = round(time.time() - inicio, 2)
+        texto_resposta = "".join(partes) or "".join(raciocinio)
         yield {
             "type": "done",
             "sucesso": True,
-            "resposta": "".join(partes),
+            "resposta": texto_resposta,
             "latencia_segundos": latencia,
             "modelo": MODELO,
             "aviso": "Protótipo experimental: valide as sugestões antes de tomar qualquer decisão.",

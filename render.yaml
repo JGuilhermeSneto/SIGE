@@ -24,6 +24,10 @@ services:
         value: openai/gpt-oss-20b
       - key: ELISE_LLM_API_BASE_URL
         value: https://api.groq.com/openai/v1
+      - key: ELISE_LLM_MAX_TOKENS
+        value: "512"
+      - key: ELISE_LLM_REASONING_EFFORT
+        value: low
       - key: ELISE_LLM_API_KEY
         sync: false
       - key: SERVE_MEDIA_FILES

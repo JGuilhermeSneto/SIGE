@@ -12,6 +12,8 @@ class GroqLLMServiceTestCase(SimpleTestCase):
             patch.object(llm_service, "API_KEY", "test-key"),
             patch.object(llm_service, "API_BASE_URL", "https://api.groq.test/openai/v1"),
             patch.object(llm_service, "MODELO", "openai/gpt-oss-20b"),
+            patch.object(llm_service, "MAX_TOKENS", 512),
+            patch.object(llm_service, "REASONING_EFFORT", "low"),
         ]
         for patcher in self.patches:
             patcher.start()
@@ -38,6 +40,8 @@ class GroqLLMServiceTestCase(SimpleTestCase):
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
         self.assertEqual(kwargs["json"]["model"], "openai/gpt-oss-20b")
         self.assertEqual(kwargs["json"]["stream"], False)
+        self.assertEqual(kwargs["json"]["max_tokens"], 512)
+        self.assertEqual(kwargs["json"]["reasoning_effort"], "low")
 
     @patch("apps.ia.services.llm_service.requests.get")
     def test_verificar_disponibilidade_usa_modelos_groq(self, mock_get):
@@ -75,3 +79,21 @@ class GroqLLMServiceTestCase(SimpleTestCase):
         self.assertTrue(eventos[-1]["sucesso"])
         self.assertEqual(eventos[-1]["resposta"], "Olá!")
         self.assertEqual(mock_post.call_args.kwargs["json"]["stream"], True)
+
+    @patch("apps.ia.services.llm_service.requests.post")
+    def test_perguntar_usa_reasoning_quando_content_vazio(self, mock_post):
+        response = Mock()
+        response.json.return_value = {
+            "choices": [{
+                "message": {
+                    "content": "",
+                    "reasoning": "Resposta de contingência",
+                }
+            }]
+        }
+        mock_post.return_value = response
+
+        resultado = llm_service.perguntar("Qual o saldo?", "Saldo: 100")
+
+        self.assertTrue(resultado["sucesso"])
+        self.assertEqual(resultado["resposta"], "Resposta de contingência")
