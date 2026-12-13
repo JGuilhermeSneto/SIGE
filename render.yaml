@@ -18,6 +18,14 @@ services:
         value: "*"
       - key: USE_REDIS
         value: "False"
+      - key: ELISE_LLM_PROVIDER
+        value: groq
+      - key: ELISE_LLM_MODEL
+        value: openai/gpt-oss-20b
+      - key: ELISE_LLM_API_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: ELISE_LLM_API_KEY
+        sync: false
       - key: SERVE_MEDIA_FILES
         value: "False"
       - key: CSRF_TRUSTED_ORIGINS

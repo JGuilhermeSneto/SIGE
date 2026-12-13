@@ -109,7 +109,31 @@ python manage.py migrate ia
 
 ---
 
-## 🐍 6. Como Executar o Sistema Completo
+## ☁️ 6. IA em Produção com Groq (gratuita)
+
+Para apresentar o sistema no Render sem depender do computador pessoal, use a API
+gratuita do Groq. O serviço Ollama continua disponível para execução local.
+
+1. Crie uma conta no Groq Console e gere uma API key.
+2. No painel do Render, configure `ELISE_LLM_API_KEY` com a chave.
+3. Configure também:
+
+```env
+ELISE_LLM_PROVIDER=groq
+ELISE_LLM_MODEL=openai/gpt-oss-20b
+ELISE_LLM_API_BASE_URL=https://api.groq.com/openai/v1
+```
+
+O `render.yaml` deste projeto já contém essas configurações, exceto a chave,
+que deve ser preenchida no painel por segurança. O Django enviará as perguntas
+para a API do Groq; o modelo não precisa ser instalado no Render.
+
+> A camada gratuita possui limites de requisições e tokens. Para demonstração
+> da banca, mantenha o uso dentro desses limites.
+
+---
+
+## 🐍 7. Como Executar o Sistema Completo
 
 Para rodar o ecossistema completo com a IA operacional:
 
@@ -130,7 +154,7 @@ python manage.py runserver 8000
 
 ---
 
-## 🧪 7. Testes de Validação e Verificação da API
+## 🧪 8. Testes de Validação e Verificação da API
 
 ### Teste 1: Testar a API nativa do Ollama via cURL
 No prompt de comando ou PowerShell:

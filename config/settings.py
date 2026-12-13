@@ -383,6 +383,12 @@ FLOWER_URL = config("FLOWER_URL", default="http://localhost:5555")
 # =============================================================================
 ELISE_LLM_MODEL = config("ELISE_LLM_MODEL", default="llama3.1:8b")
 ELISE_LLM_HOST = config("ELISE_LLM_HOST", default="http://localhost:11434")
+ELISE_LLM_PROVIDER = config("ELISE_LLM_PROVIDER", default="ollama")
+ELISE_LLM_API_KEY = config("ELISE_LLM_API_KEY", default="")
+ELISE_LLM_API_BASE_URL = config(
+    "ELISE_LLM_API_BASE_URL",
+    default="https://api.groq.com/openai/v1",
+)
 ELISE_LLM_TEMPERATURE = config("ELISE_LLM_TEMPERATURE", default=0.2, cast=float)
 ELISE_LLM_CONTEXT_WINDOW = config("ELISE_LLM_CONTEXT_WINDOW", default=1024, cast=int)
 ELISE_LLM_MAX_TOKENS = config("ELISE_LLM_MAX_TOKENS", default=150, cast=int)

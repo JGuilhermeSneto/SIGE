@@ -1,9 +1,11 @@
+import json
 import re
 import time
 import logging
 import threading
 from typing import Dict, Any, Iterator, Optional
 import ollama
+import requests
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
@@ -11,6 +13,13 @@ logger = logging.getLogger(__name__)
 # Parâmetros padrão definidos no TCC (Seção 4.1 a 4.6), otimizados para CPU local
 MODELO = getattr(settings, "ELISE_LLM_MODEL", "llama3.1:8b")
 HOST = getattr(settings, "ELISE_LLM_HOST", "http://localhost:11434")
+PROVIDER = getattr(settings, "ELISE_LLM_PROVIDER", "ollama").lower()
+API_KEY = getattr(settings, "ELISE_LLM_API_KEY", "")
+API_BASE_URL = getattr(
+    settings,
+    "ELISE_LLM_API_BASE_URL",
+    "https://api.groq.com/openai/v1",
+)
 TEMPERATURA = getattr(settings, "ELISE_LLM_TEMPERATURE", 0.2)
 CONTEXT_WINDOW = getattr(settings, "ELISE_LLM_CONTEXT_WINDOW", 1024)
 MAX_TOKENS = getattr(settings, "ELISE_LLM_MAX_TOKENS", 150)
@@ -118,11 +127,35 @@ def get_client(timeout: Optional[int] = None) -> ollama.Client:
     return ollama.Client(host=HOST, timeout=timeout or TIMEOUT)
 
 
+def _groq_headers() -> Dict[str, str]:
+    return {
+        "Authorization": f"Bearer {API_KEY}",
+        "Content-Type": "application/json",
+    }
+
+
+def _groq_payload(mensagens: list[Dict[str, str]], stream: bool = False) -> Dict[str, Any]:
+    return {
+        "model": MODELO,
+        "messages": mensagens,
+        "temperature": TEMPERATURA,
+        "max_tokens": MAX_TOKENS,
+        "stream": stream,
+    }
+
+
+def _groq_url(endpoint: str) -> str:
+    return f"{API_BASE_URL.rstrip('/')}/{endpoint.lstrip('/')}"
+
+
 def aquecer_modelo_async() -> None:
     """
     Pré-carrega o modelo em memória RAM em segundo plano ao abrir o painel /ia/,
     evitando a espera de carga a frio (HDD -> RAM) na primeira pergunta do chat.
     """
+    if PROVIDER == "groq":
+        return
+
     global _aquecimento_em_andamento
     with _aquecimento_lock:
         if _aquecimento_em_andamento:
@@ -157,10 +190,30 @@ def aquecer_modelo_async() -> None:
 
 def verificar_disponibilidade_llm() -> Dict[str, Any]:
     """
-    Verifica se o servidor Ollama está acessível e se o modelo configurado
-    está presente e disponível para inferência (com timeout curto).
+    Verifica se o provedor configurado está acessível e se o modelo está
+    presente e disponível para inferência (com timeout curto).
     """
     try:
+        if PROVIDER == "groq":
+            if not API_KEY:
+                raise RuntimeError("ELISE_LLM_API_KEY não configurada")
+
+            resposta = requests.get(
+                _groq_url("models"),
+                headers=_groq_headers(),
+                timeout=STATUS_TIMEOUT,
+            )
+            resposta.raise_for_status()
+            dados = resposta.json()
+            lista_nomes = [modelo.get("id") for modelo in dados.get("data", [])]
+            return {
+                "disponivel": True,
+                "host": API_BASE_URL,
+                "modelo_configurado": MODELO,
+                "modelo_presente": MODELO in lista_nomes,
+                "modelos_instalados": lista_nomes,
+            }
+
         cliente = get_client(timeout=STATUS_TIMEOUT)
         modelos = cliente.list()
         # modelos pode retornar lista de dicts ou objeto ModelList
@@ -179,10 +232,10 @@ def verificar_disponibilidade_llm() -> Dict[str, Any]:
             "modelos_instalados": lista_nomes,
         }
     except Exception as e:
-        logger.warning(f"Ollama offline ou inacessível no host {HOST}: {e}")
+        logger.warning(f"LLM {PROVIDER} offline ou inacessível: {e}")
         return {
             "disponivel": False,
-            "host": HOST,
+            "host": API_BASE_URL if PROVIDER == "groq" else HOST,
             "modelo_configurado": MODELO,
             "modelo_presente": False,
             "erro": str(e),
@@ -192,7 +245,7 @@ def verificar_disponibilidade_llm() -> Dict[str, Any]:
 def perguntar(pergunta: str, contexto: str = "") -> Dict[str, Any]:
     """
     Envia a pergunta do gestor e o contexto determinístico do ELISE
-    para o modelo Llama 3.1 local via Ollama, medindo a latência.
+    para o provedor configurado, medindo a latência.
     """
     saudacao = resposta_rapida_conversacional(pergunta)
     if saudacao:
@@ -204,18 +257,31 @@ def perguntar(pergunta: str, contexto: str = "") -> Dict[str, Any]:
             "aviso": "Protótipo experimental: valide as sugestões antes de tomar qualquer decisão.",
         }
 
-    cliente = get_client()
     inicio = time.time()
 
     try:
-        resposta = cliente.chat(
-            model=MODELO,
-            messages=_montar_mensagens(pergunta, contexto),
-            options=_opcoes_inferencia(contexto),
-            keep_alive=KEEP_ALIVE,
-        )
+        mensagens = _montar_mensagens(pergunta, contexto)
+        if PROVIDER == "groq":
+            if not API_KEY:
+                raise RuntimeError("ELISE_LLM_API_KEY não configurada")
+            resposta = requests.post(
+                _groq_url("chat/completions"),
+                headers=_groq_headers(),
+                json=_groq_payload(mensagens),
+                timeout=TIMEOUT,
+            )
+            resposta.raise_for_status()
+            texto_resposta = resposta.json()["choices"][0]["message"]["content"]
+        else:
+            cliente = get_client()
+            resposta = cliente.chat(
+                model=MODELO,
+                messages=mensagens,
+                options=_opcoes_inferencia(contexto),
+                keep_alive=KEEP_ALIVE,
+            )
+            texto_resposta = resposta.message.content if hasattr(resposta, "message") else resposta["message"]["content"]
         latencia = round(time.time() - inicio, 2)
-        texto_resposta = resposta.message.content if hasattr(resposta, "message") else resposta["message"]["content"]
         
         return {
             "sucesso": True,
@@ -226,12 +292,12 @@ def perguntar(pergunta: str, contexto: str = "") -> Dict[str, Any]:
         }
     except Exception as e:
         latencia = round(time.time() - inicio, 2)
-        logger.error(f"Erro ao consultar o Ollama/LLM: {e}")
+        logger.error(f"Erro ao consultar o LLM {PROVIDER}: {e}")
         return {
             "sucesso": False,
             "resposta": (
-                "Ops! No momento não consegui me conectar ao assistente local do ELISE. "
-                f"Verifique se o Ollama está em execução com o modelo '{MODELO}' e tente novamente."
+                "Ops! No momento não consegui me conectar ao assistente do ELISE. "
+                f"Verifique a configuração do provedor '{PROVIDER}' e do modelo '{MODELO}' e tente novamente."
             ),
             "erro": str(e),
             "latencia_segundos": latencia,
@@ -242,7 +308,7 @@ def perguntar(pergunta: str, contexto: str = "") -> Dict[str, Any]:
 
 def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, Any]]:
     """
-    Executa a inferência em modo streaming via Ollama, emitindo eventos
+    Executa a inferência em modo streaming, emitindo eventos
     incrementais ('chunk') e um evento final ('done' ou 'error').
     """
     saudacao = resposta_rapida_conversacional(pergunta)
@@ -258,27 +324,51 @@ def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, An
         }
         return
 
-    cliente = get_client()
     inicio = time.time()
     partes = []
 
     try:
-        stream = cliente.chat(
-            model=MODELO,
-            messages=_montar_mensagens(pergunta, contexto),
-            options=_opcoes_inferencia(contexto),
-            keep_alive=KEEP_ALIVE,
-            stream=True,
-        )
-        for evento in stream:
-            conteudo = ""
-            if hasattr(evento, "message") and getattr(evento.message, "content", None):
-                conteudo = evento.message.content
-            elif isinstance(evento, dict):
-                conteudo = evento.get("message", {}).get("content", "")
-            if conteudo:
-                partes.append(conteudo)
-                yield {"type": "chunk", "content": conteudo}
+        mensagens = _montar_mensagens(pergunta, contexto)
+        if PROVIDER == "groq":
+            if not API_KEY:
+                raise RuntimeError("ELISE_LLM_API_KEY não configurada")
+            resposta = requests.post(
+                _groq_url("chat/completions"),
+                headers=_groq_headers(),
+                json=_groq_payload(mensagens, stream=True),
+                timeout=TIMEOUT,
+                stream=True,
+            )
+            resposta.raise_for_status()
+            for linha in resposta.iter_lines(decode_unicode=True):
+                if not linha or not linha.startswith("data:"):
+                    continue
+                dados = linha.removeprefix("data:").strip()
+                if dados == "[DONE]":
+                    break
+                evento = json.loads(dados)
+                conteudo = evento.get("choices", [{}])[0].get("delta", {}).get("content", "")
+                if conteudo:
+                    partes.append(conteudo)
+                    yield {"type": "chunk", "content": conteudo}
+        else:
+            cliente = get_client()
+            stream = cliente.chat(
+                model=MODELO,
+                messages=mensagens,
+                options=_opcoes_inferencia(contexto),
+                keep_alive=KEEP_ALIVE,
+                stream=True,
+            )
+            for evento in stream:
+                conteudo = ""
+                if hasattr(evento, "message") and getattr(evento.message, "content", None):
+                    conteudo = evento.message.content
+                elif isinstance(evento, dict):
+                    conteudo = evento.get("message", {}).get("content", "")
+                if conteudo:
+                    partes.append(conteudo)
+                    yield {"type": "chunk", "content": conteudo}
 
         latencia = round(time.time() - inicio, 2)
         yield {
@@ -291,13 +381,13 @@ def perguntar_stream(pergunta: str, contexto: str = "") -> Iterator[Dict[str, An
         }
     except Exception as e:
         latencia = round(time.time() - inicio, 2)
-        logger.error(f"Erro no streaming do Ollama/LLM: {e}")
+        logger.error(f"Erro no streaming do LLM {PROVIDER}: {e}")
         yield {
             "type": "done",
             "sucesso": False,
             "resposta": (
-                "Ops! No momento não consegui me conectar ao assistente local do ELISE. "
-                f"Verifique se o Ollama está em execução com o modelo '{MODELO}' e tente novamente."
+                "Ops! No momento não consegui me conectar ao assistente do ELISE. "
+                f"Verifique a configuração do provedor '{PROVIDER}' e do modelo '{MODELO}' e tente novamente."
             ),
             "erro": str(e),
             "latencia_segundos": latencia,
