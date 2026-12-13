@@ -300,6 +300,8 @@ def perguntar(pergunta: str, contexto: str = "") -> Dict[str, Any]:
             )
             texto_resposta = resposta.message.content if hasattr(resposta, "message") else resposta["message"]["content"]
         latencia = round(time.time() - inicio, 2)
+        if not texto_resposta.strip():
+            texto_resposta = RESPOSTA_VAZIA_CONTINGENCIA
         
         return {
             "sucesso": True,

@@ -99,6 +99,22 @@ class GroqLLMServiceTestCase(SimpleTestCase):
         self.assertEqual(resultado["resposta"], "Resposta de contingência")
 
     @patch("apps.ia.services.llm_service.requests.post")
+    def test_perguntar_vazio_retorna_contingencia(self, mock_post):
+        response = Mock()
+        response.json.return_value = {
+            "choices": [{"message": {"content": "", "reasoning": ""}}]
+        }
+        mock_post.return_value = response
+
+        resultado = llm_service.perguntar("Qual o saldo?", "Saldo: 100")
+
+        self.assertTrue(resultado["sucesso"])
+        self.assertEqual(
+            resultado["resposta"],
+            llm_service.RESPOSTA_VAZIA_CONTINGENCIA,
+        )
+
+    @patch("apps.ia.services.llm_service.requests.post")
     def test_stream_vazio_retorna_contingencia(self, mock_post):
         response = Mock()
         response.iter_lines.return_value = [
