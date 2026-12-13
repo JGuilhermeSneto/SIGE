@@ -94,7 +94,6 @@ MIDDLEWARE = [
     "apps.seguranca.middleware.ManutencaoMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "axes.middleware.AxesMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
     "django_session_timeout.middleware.SessionTimeoutMiddleware",
     "apps.comum.middleware.tenant_middleware.TenantMiddleware",
@@ -105,7 +104,6 @@ MIDDLEWARE = [
 ]
 
 AUTHENTICATION_BACKENDS = [
-    "axes.backends.AxesBackend",
     "apps.usuarios.backends.MatriculaAuthBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
@@ -349,12 +347,14 @@ SEGURANCA_IP_WHITELIST = config(
     cast=Csv(),
 )
 
-# Brute Force Protection (Axes)
+# Brute Force Protection (Axes) - desativado para uso de demonstração
+AXES_ENABLED = False
 AXES_FAILURE_LIMIT = 5 if not DEBUG else 15
 AXES_COOLOFF_TIME = 1
 AXES_LOCKOUT_TEMPLATE = "core/lockout.html"
 AXES_RESET_ON_SUCCESS = True
 AXES_IP_WHITELIST = SEGURANCA_IP_WHITELIST
+SILENCED_SYSTEM_CHECKS = ["axes.W002", "axes.W003"]
 
 # Content Security Policy (CSP)
 CSP_DEFAULT_SRC = ("'self'",)
