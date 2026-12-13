@@ -99,7 +99,7 @@ pycparser==3.0
 pyflakes==3.4.0
 Pygments==2.20.0
 pyHanko==0.35.1
-pyhanko-certvalidator==0.30.2
+pyhanko-certvalidator==0.31.1
 PyJWT==2.12.1
 pylint==4.0.5
 pylint-django==2.7.0

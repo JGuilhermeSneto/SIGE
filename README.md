@@ -119,7 +119,7 @@ O SIGE v8.0 consolida uma infraestrutura **modular de alta disponibilidade** foc
 | 🚨 | ![Django CSP](https://img.shields.io/badge/-CSP-092E20?logo=django&logoColor=white) | 4.0 | Content Security Policy |
 | 🔐 | ![Cryptography](https://img.shields.io/badge/-Cryptography-3776AB?logo=python&logoColor=white) | 46.0.7 | Criptografia avançada |
 | ✍️ | ![PyHanko](https://img.shields.io/badge/-PyHanko-1F77B4?logo=python&logoColor=white) | 0.34.1 | Assinatura Digital PDF |
-| ✅ | ![pyhanko-certvalidator](https://img.shields.io/badge/-certvalidator-0.30.2-1F77B4?logo=python&logoColor=white) | 0.30.2 | Validação de Certificados |
+| ✅ | ![pyhanko-certvalidator](https://img.shields.io/badge/-certvalidator-0.31.1-1F77B4?logo=python&logoColor=white) | 0.31.1 | Validação de Certificados |
 
 ### 📊 **Observabilidade & Monitoramento**
 
@@ -265,7 +265,7 @@ django-two-factor-auth==1.17.0+           # 2FA support
 django-csp==4.0                           # Content Security Policy
 cryptography==46.0.7                      # Cryptographic recipes
 pyHanko==0.34.1                           # PDF digital signatures
-pyhanko-certvalidator==0.30.2             # Certificate validation
+pyhanko-certvalidator==0.31.1             # Certificate validation
 ```
 
 ### 🟣 **Observabilidade & Monitoramento (4 pacotes)**
