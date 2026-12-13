@@ -14,6 +14,7 @@ def run_mysql_modify(sql, reverse_sql=None):
 
 
 class Migration(migrations.Migration):
+    atomic = False
 
     dependencies = [
         ("usuarios", "0007_force_date_to_text"),
