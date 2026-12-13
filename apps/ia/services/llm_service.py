@@ -22,7 +22,7 @@ API_BASE_URL = getattr(
 )
 TEMPERATURA = getattr(settings, "ELISE_LLM_TEMPERATURE", 0.2)
 CONTEXT_WINDOW = getattr(settings, "ELISE_LLM_CONTEXT_WINDOW", 1024)
-MAX_TOKENS = getattr(settings, "ELISE_LLM_MAX_TOKENS", 150)
+MAX_TOKENS = getattr(settings, "ELISE_LLM_MAX_TOKENS", 512)
 REASONING_EFFORT = getattr(settings, "ELISE_LLM_REASONING_EFFORT", "low")
 KEEP_ALIVE = getattr(settings, "ELISE_LLM_KEEP_ALIVE", "60m")
 TIMEOUT = getattr(settings, "ELISE_LLM_TIMEOUT", 600)

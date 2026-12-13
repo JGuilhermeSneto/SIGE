@@ -391,7 +391,7 @@ ELISE_LLM_API_BASE_URL = config(
 )
 ELISE_LLM_TEMPERATURE = config("ELISE_LLM_TEMPERATURE", default=0.2, cast=float)
 ELISE_LLM_CONTEXT_WINDOW = config("ELISE_LLM_CONTEXT_WINDOW", default=1024, cast=int)
-ELISE_LLM_MAX_TOKENS = config("ELISE_LLM_MAX_TOKENS", default=150, cast=int)
+ELISE_LLM_MAX_TOKENS = config("ELISE_LLM_MAX_TOKENS", default=512, cast=int)
 ELISE_LLM_REASONING_EFFORT = config("ELISE_LLM_REASONING_EFFORT", default="low")
 ELISE_LLM_KEEP_ALIVE = config("ELISE_LLM_KEEP_ALIVE", default="60m")
 ELISE_LLM_TIMEOUT = config("ELISE_LLM_TIMEOUT", default=600, cast=int)
