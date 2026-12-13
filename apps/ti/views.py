@@ -618,6 +618,8 @@ def placeholder_ti(request, modulo_slug):
         context["slow_queries"] = diagnostico.get_slow_queries()
     elif modulo_slug == "ia":
         context["anomalia"] = diagnostico.get_anomaly_status()
+        from apps.ia.services import verificar_disponibilidade_llm
+        context["llm_status"] = verificar_disponibilidade_llm()
     elif modulo_slug == "finops":
         context["finops"] = diagnostico.get_finops_data()
     elif modulo_slug == "workers":
