@@ -604,10 +604,24 @@ def placeholder_ti(request, modulo_slug):
         "slug": modulo_slug,
         "nome_exibicao": get_nome_exibicao(request.user),
         "foto_perfil_url": get_foto_perfil(request.user),
-        "recursos": diagnostico.get_system_resources(),
-        "performance": diagnostico.get_request_stats(),
         "agora": timezone.now(),
     }
+    if modulo_slug == "ia":
+        try:
+            context["recursos"] = diagnostico.get_system_resources()
+        except Exception:
+            context["recursos"] = {"cpu_percent": 0, "ram_percent": 0, "disk_percent": 0}
+        try:
+            context["performance"] = diagnostico.get_request_stats()
+        except Exception:
+            context["performance"] = {
+                "latencia_media": "N/A",
+                "taxa_erro": "N/A",
+                "requests_minuto": 0,
+            }
+    else:
+        context["recursos"] = diagnostico.get_system_resources()
+        context["performance"] = diagnostico.get_request_stats()
 
     # Injeção de dados específicos por módulo
     if modulo_slug == "lgpd":
@@ -617,9 +631,24 @@ def placeholder_ti(request, modulo_slug):
         context["db_connections"] = diagnostico.get_db_connections()
         context["slow_queries"] = diagnostico.get_slow_queries()
     elif modulo_slug == "ia":
-        context["anomalia"] = diagnostico.get_anomaly_status()
-        from apps.ia.services import verificar_disponibilidade_llm
-        context["llm_status"] = verificar_disponibilidade_llm()
+        try:
+            context["anomalia"] = diagnostico.get_anomaly_status()
+        except Exception:
+            context["anomalia"] = {
+                "status": "Indisponível",
+                "confidence": "N/A",
+                "alerts_24h": 0,
+            }
+        try:
+            from apps.ia.services import verificar_disponibilidade_llm
+            context["llm_status"] = verificar_disponibilidade_llm()
+        except Exception:
+            context["llm_status"] = {
+                "disponivel": False,
+                "modelo_presente": False,
+                "modelo_configurado": "Não informado",
+                "erro": "Status do assistente indisponível.",
+            }
     elif modulo_slug == "finops":
         context["finops"] = diagnostico.get_finops_data()
     elif modulo_slug == "workers":
